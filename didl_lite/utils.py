@@ -45,8 +45,24 @@ def split_namespace_tag(namespaced_tag: str) -> Tuple[Optional[str], str]:
 
 def to_camel_case(name: str) -> str:
     """Get camel case of name."""
-    sub1 = re.sub("(.)([A-Z][a-z]+)", r"\1_\2", name)
-    return re.sub("([a-z0-9])([A-Z])", r"\1_\2", sub1).lower()
+    if not name:
+        return name
+    
+    # Split on common separators: underscore, hyphen, space, dot
+    words = re.split(r'[_\-\s\.]+', name)
+    
+    # Filter out empty strings
+    words = [word for word in words if word]
+    
+    if not words:
+        return name
+    
+    # First word is lowercase, subsequent words are capitalized
+    camel_case = words[0].lower()
+    for word in words[1:]:
+        camel_case += word.capitalize()
+    
+    return camel_case
 
 
 def didl_property_key(didl_property_name: str) -> str:
