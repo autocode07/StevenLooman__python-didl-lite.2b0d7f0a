@@ -188,7 +188,7 @@ class DidlObject:
             ):  # no resources, handled later on
                 continue
 
-            tag = property_def[0] + ":" + property_def[1]
+            tag = property_def[1] + property_def[0] + ":"
             property_el = ET.Element(tag, {})
             property_el.text = getattr(self, key)
             item_el.append(property_el)
