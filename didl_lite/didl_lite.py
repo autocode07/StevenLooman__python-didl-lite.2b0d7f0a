@@ -1109,11 +1109,6 @@ def from_xml_el(
         didl_object = didl_object_type.from_xml(child_el, strict)
         didl_objects.append(didl_object)
 
-    # descriptors
-    for desc_el in xml_el.findall("./didl_lite:desc", NAMESPACES):
-        desc = Descriptor.from_xml(desc_el)
-        didl_objects.append(desc)
-
     return didl_objects
 
 
