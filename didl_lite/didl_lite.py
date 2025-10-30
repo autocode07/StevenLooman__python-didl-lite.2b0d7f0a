@@ -226,7 +226,6 @@ class DidlObject:
             return getattr(self, "res")
         if name in self.__dict__:
             return self.__dict__[name]
-        cleaned_name = didl_property_key(name)
         if cleaned_name not in self.__dict__:
             raise AttributeError(name)
         return self.__dict__[cleaned_name]
