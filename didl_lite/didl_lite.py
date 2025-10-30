@@ -67,6 +67,32 @@ class DidlObject:
     xml_el: Optional[ET.Element]
     descriptors: Sequence["Descriptor"]
 
+    def _set_properties(self, properties: Mapping[str, Any]) -> None:
+        """Set attributes from properties."""
+        for key, value in properties.items():
+            setattr(self, key, value)
+
+    def __getattr__(self, name: str) -> Any:
+        """Get attribute, modifying case as needed."""
+        if name == "resources":
+            return getattr(self, "res")
+        if name in self.__dict__:
+            return self.__dict__[name]
+        cleaned_name = didl_property_key(name)
+        if cleaned_name not in self.__dict__:
+            raise AttributeError(name)
+        return self.__dict__[cleaned_name]
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        """Set attribute, modifying case as needed."""
+        if name not in self.__dict__:
+            # Redirect to the lower_camel_case version if it's already set,
+            # which is the case for all defined didl properties.
+            cleaned_name = didl_property_key(name)
+            if cleaned_name in self.__dict__:
+                name = cleaned_name
+        self.__dict__[name] = value
+
     @classmethod
     def __init_subclass__(cls: Type["DidlObject"], **kwargs: Any) -> None:
         """Create mapping of upnp_class to Python type for fast lookup."""
@@ -75,55 +101,6 @@ class DidlObject:
         assert cls.upnp_class.lower() not in _upnp_class_map_lowercase
         _upnp_class_map[cls.upnp_class] = cls
         _upnp_class_map_lowercase[cls.upnp_class.lower()] = cls
-
-    def __init__(
-        self,
-        id: str = "",
-        parent_id: str = "",
-        descriptors: Optional[Sequence["Descriptor"]] = None,
-        xml_el: Optional[ET.Element] = None,
-        strict: bool = True,
-        **properties: Any,
-    ) -> None:
-        """Initialize."""
-        # pylint: disable=invalid-name,redefined-builtin,too-many-arguments
-        properties["id"] = id
-        properties["parent_id"] = parent_id
-        properties["class"] = self.upnp_class
-        properties["res"] = properties.get("res") or properties.get("resources") or []
-        if "resources" in properties:
-            del properties["resources"]
-        self._ensure_required_properties(strict, properties)
-        self._set_property_defaults()
-        self._set_properties(properties)
-
-        self.xml_el = xml_el
-        self.descriptors = descriptors if descriptors else []
-
-    def _ensure_required_properties(
-        self, strict: bool, properties: Mapping[str, Any]
-    ) -> None:
-        """Check if all required properties are given."""
-        if not strict:
-            return
-
-        python_property_keys = {didl_property_key(key) for key in properties}
-
-        for property_def in self.didl_properties_defs:
-            key = didl_property_def_key(property_def)
-            if property_def[2] == "R" and key not in python_property_keys:
-                raise DidlLiteException(key + " is mandatory")
-
-    def _set_property_defaults(self) -> None:
-        """Ensure we have default/known slots, and set them all to None."""
-        for property_def in self.didl_properties_defs:
-            key = didl_property_def_key(property_def)
-            setattr(self, key, None)
-
-    def _set_properties(self, properties: Mapping[str, Any]) -> None:
-        """Set attributes from properties."""
-        for key, value in properties.items():
-            setattr(self, key, value)
 
     @classmethod
     def from_xml(cls: Type[TDO], xml_el: ET.Element, strict: bool = True) -> TDO:
@@ -170,6 +147,60 @@ class DidlObject:
             descriptors.append(descriptor)
 
         return cls(xml_el=xml_el, descriptors=descriptors, strict=strict, **properties)
+
+    def __repr__(self) -> str:
+        """Evaluatable string representation of this object."""
+        class_name = type(self).__name__
+        attr = ", ".join(
+            f"{key}={val!r}"
+            for key, val in self.__dict__.items()
+            if key not in ("class", "xml_el")
+        )
+        return f"{class_name}({attr})"
+
+    def __init__(
+        self,
+        id: str = "",
+        parent_id: str = "",
+        descriptors: Optional[Sequence["Descriptor"]] = None,
+        xml_el: Optional[ET.Element] = None,
+        strict: bool = True,
+        **properties: Any,
+    ) -> None:
+        """Initialize."""
+        # pylint: disable=invalid-name,redefined-builtin,too-many-arguments
+        properties["id"] = id
+        properties["parent_id"] = parent_id
+        properties["class"] = self.upnp_class
+        properties["res"] = properties.get("res") or properties.get("resources") or []
+        if "resources" in properties:
+            del properties["resources"]
+        self._ensure_required_properties(strict, properties)
+        self._set_property_defaults()
+        self._set_properties(properties)
+
+        self.xml_el = xml_el
+        self.descriptors = descriptors if descriptors else []
+
+    def _set_property_defaults(self) -> None:
+        """Ensure we have default/known slots, and set them all to None."""
+        for property_def in self.didl_properties_defs:
+            key = didl_property_def_key(property_def)
+            setattr(self, key, None)
+
+    def _ensure_required_properties(
+        self, strict: bool, properties: Mapping[str, Any]
+    ) -> None:
+        """Check if all required properties are given."""
+        if not strict:
+            return
+
+        python_property_keys = {didl_property_key(key) for key in properties}
+
+        for property_def in self.didl_properties_defs:
+            key = didl_property_def_key(property_def)
+            if property_def[2] == "R" and key not in python_property_keys:
+                raise DidlLiteException(key + " is mandatory")
 
     def to_xml(self) -> ET.Element:
         """Convert self to XML Element."""
@@ -219,37 +250,6 @@ class DidlObject:
             item_el.append(desc_el)
 
         return item_el
-
-    def __getattr__(self, name: str) -> Any:
-        """Get attribute, modifying case as needed."""
-        if name == "resources":
-            return getattr(self, "res")
-        if name in self.__dict__:
-            return self.__dict__[name]
-        cleaned_name = didl_property_key(name)
-        if cleaned_name not in self.__dict__:
-            raise AttributeError(name)
-        return self.__dict__[cleaned_name]
-
-    def __setattr__(self, name: str, value: Any) -> None:
-        """Set attribute, modifying case as needed."""
-        if name not in self.__dict__:
-            # Redirect to the lower_camel_case version if it's already set,
-            # which is the case for all defined didl properties.
-            cleaned_name = didl_property_key(name)
-            if cleaned_name in self.__dict__:
-                name = cleaned_name
-        self.__dict__[name] = value
-
-    def __repr__(self) -> str:
-        """Evaluatable string representation of this object."""
-        class_name = type(self).__name__
-        attr = ", ".join(
-            f"{key}={val!r}"
-            for key, val in self.__dict__.items()
-            if key not in ("class", "xml_el")
-        )
-        return f"{class_name}({attr})"
 
 
 # region: items
