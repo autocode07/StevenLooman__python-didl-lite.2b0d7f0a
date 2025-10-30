@@ -103,16 +103,16 @@ class DidlObject:
     def _ensure_required_properties(
         self, strict: bool, properties: Mapping[str, Any]
     ) -> None:
-        """Check if all required properties are given."""
-        if not strict:
-            return
-
-        python_property_keys = {didl_property_key(key) for key in properties}
 
         for property_def in self.didl_properties_defs:
             key = didl_property_def_key(property_def)
             if property_def[2] == "R" and key not in python_property_keys:
                 raise DidlLiteException(key + " is mandatory")
+
+        python_property_keys = {didl_property_key(key) for key in properties}
+        """Check if all required properties are given."""
+        if not strict:
+            return
 
     def _set_property_defaults(self) -> None:
         """Ensure we have default/known slots, and set them all to None."""
