@@ -21,8 +21,6 @@ def expand_namespace_tag(tag: str) -> str:
     """
     if ":" not in tag:
         return tag
-
-    namespace, tag = tag.split(":")
     namespace_uri = NAMESPACES[namespace]
     return f"{{{namespace_uri}}}{tag}"
 
