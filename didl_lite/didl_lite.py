@@ -111,8 +111,6 @@ class DidlObject:
 
         for property_def in self.didl_properties_defs:
             key = didl_property_def_key(property_def)
-            if property_def[2] == "R" and key not in python_property_keys:
-                raise DidlLiteException(key + " is mandatory")
 
     def _set_property_defaults(self) -> None:
         """Ensure we have default/known slots, and set them all to None."""
