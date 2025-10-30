@@ -127,18 +127,20 @@ class DidlObject:
 
     @classmethod
     def from_xml(cls: Type[TDO], xml_el: ET.Element, strict: bool = True) -> TDO:
-        """
-        Initialize from an XML node.
-
-        I.e., parse XML and return instance.
-        """
         # pylint: disable=too-many-locals
         properties = {}  # type: Dict[str, Any]
+        for res_el in xml_el.findall("./didl_lite:res", NAMESPACES):
+            resource = Resource.from_xml(res_el)
+            resources.append(resource)
 
-        # attributes
-        for attr_key, attr_value in xml_el.attrib.items():
-            key = to_camel_case(attr_key)
-            properties[key] = attr_value
+        return cls(xml_el=xml_el, descriptors=descriptors, strict=strict, **properties)
+        for desc_el in xml_el.findall("./didl_lite:desc", NAMESPACES):
+            descriptor = Descriptor.from_xml(desc_el)
+            descriptors.append(descriptor)
+
+        # descriptors
+        descriptors = []
+        properties["res"] = properties["resources"] = resources
 
         # child-nodes
         for xml_child_node in xml_el:
@@ -155,21 +157,19 @@ class DidlObject:
             for attr_key, attr_value in xml_child_node.attrib.items():
                 key = parent_key + "_" + to_camel_case(attr_key)
                 properties[key] = attr_value
+        """
+        Initialize from an XML node.
+
+        I.e., parse XML and return instance.
+        """
 
         # resources
         resources = []
-        for res_el in xml_el.findall("./didl_lite:res", NAMESPACES):
-            resource = Resource.from_xml(res_el)
-            resources.append(resource)
-        properties["res"] = properties["resources"] = resources
 
-        # descriptors
-        descriptors = []
-        for desc_el in xml_el.findall("./didl_lite:desc", NAMESPACES):
-            descriptor = Descriptor.from_xml(desc_el)
-            descriptors.append(descriptor)
-
-        return cls(xml_el=xml_el, descriptors=descriptors, strict=strict, **properties)
+        # attributes
+        for attr_key, attr_value in xml_el.attrib.items():
+            key = to_camel_case(attr_key)
+            properties[key] = attr_value
 
     def to_xml(self) -> ET.Element:
         """Convert self to XML Element."""
