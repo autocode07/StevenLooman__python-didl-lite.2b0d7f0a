@@ -171,55 +171,6 @@ class DidlObject:
 
         return cls(xml_el=xml_el, descriptors=descriptors, strict=strict, **properties)
 
-    def to_xml(self) -> ET.Element:
-        """Convert self to XML Element."""
-        assert self.tag is not None
-        item_el = ET.Element(self.tag)
-        elements = {"": item_el}
-
-        # properties
-        for property_def in self.didl_properties_defs:
-            if "@" in property_def[1]:
-                continue
-            key = didl_property_def_key(property_def)
-
-            if (
-                getattr(self, key) is None or key == "res"
-            ):  # no resources, handled later on
-                continue
-
-            tag = property_def[0] + ":" + property_def[1]
-            property_el = ET.Element(tag, {})
-            property_el.text = getattr(self, key)
-            item_el.append(property_el)
-            elements[property_def[1]] = property_el
-
-        # attributes and property@attributes
-        for property_def in self.didl_properties_defs:
-            if "@" not in property_def[1]:
-                continue
-
-            key = didl_property_def_key(property_def)
-            value = getattr(self, key)
-            if value is None:
-                continue
-
-            el_name, attr_name = property_def[1].split("@")
-            property_el = elements[el_name]
-            property_el.attrib[attr_name] = value
-
-        # resource
-        for resource in self.resources:
-            res_el = resource.to_xml()
-            item_el.append(res_el)
-
-        # descriptor
-        for descriptor in self.descriptors:
-            desc_el = descriptor.to_xml()
-            item_el.append(desc_el)
-
-        return item_el
-
     def __getattr__(self, name: str) -> Any:
         """Get attribute, modifying case as needed."""
         if name == "resources":
